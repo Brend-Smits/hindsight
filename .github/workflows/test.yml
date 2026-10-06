@@ -51,6 +51,7 @@ jobs:
       integrations-copilot-cli: ${{ steps.filter.outputs.integrations-copilot-cli }}
       extensions-supabase-tenant: ${{ steps.filter.outputs.extensions-supabase-tenant }}
       extensions-static-keys-tenant: ${{ steps.filter.outputs.extensions-static-keys-tenant }}
+      extensions-acl-tenant: ${{ steps.filter.outputs.extensions-acl-tenant }}
       integrations-crewai: ${{ steps.filter.outputs.integrations-crewai }}
       integrations-litellm: ${{ steps.filter.outputs.integrations-litellm }}
       integrations-pydantic-ai: ${{ steps.filter.outputs.integrations-pydantic-ai }}
@@ -216,6 +217,8 @@ jobs:
             - 'hindsight-extensions/supabase-tenant/**'
           extensions-static-keys-tenant:
             - 'hindsight-extensions/static-keys-tenant/**'
+          extensions-acl-tenant:
+            - 'hindsight-extensions/acl-tenant/**'
           integrations-crewai:
             - 'hindsight-integrations/crewai/**'
           integrations-litellm:
@@ -3603,6 +3606,7 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       needs.detect-changes.outputs.core == 'true' ||
       needs.detect-changes.outputs.system-tests == 'true' ||
+      needs.detect-changes.outputs.extensions-acl-tenant == 'true' ||
       needs.detect-changes.outputs.ci == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -4147,6 +4151,51 @@ jobs:
           -f hindsight-extensions/static-keys-tenant/Dockerfile \
           --build-arg HINDSIGHT_IMAGE=ghcr.io/vectorize-io/hindsight:latest-slim \
           -t hindsight-with-static-keys .
+
+  test-extension-acl-tenant:
+    needs: [detect-changes]
+    if: >-
+      (github.event_name == 'workflow_dispatch' ||
+      needs.detect-changes.outputs.extensions-acl-tenant == 'true' ||
+      needs.detect-changes.outputs.core == 'true' ||
+      needs.detect-changes.outputs.ci == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        ref: ${{ github.event.pull_request.head.sha || '' }}
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v7
+      with:
+        enable-cache: true
+        prune-cache: false
+
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version-file: ".python-version"
+
+    # No --frozen: the lock is not checked in, because tool.uv.sources resolves
+    # hindsight-api-slim from the local checkout and its dependency tree moves
+    # with core.
+    - name: Install dependencies
+      working-directory: ./hindsight-extensions/acl-tenant
+      run: uv sync
+
+    # The store tests need a real Postgres; they start an embedded one (pg0).
+    - name: Run tests
+      working-directory: ./hindsight-extensions/acl-tenant
+      run: uv run pytest tests -v
+
+    - name: Build the extension image
+      run: |
+        docker build \
+          -f hindsight-extensions/acl-tenant/Dockerfile \
+          --build-arg HINDSIGHT_IMAGE=ghcr.io/vectorize-io/hindsight:latest-slim \
+          -t hindsight-with-acl .
 
   test-crewai-integration:
     needs: [detect-changes]
@@ -5833,6 +5882,7 @@ jobs:
       - test-agent-framework-integration
       - test-extension-supabase-tenant
       - test-extension-static-keys-tenant
+      - test-extension-acl-tenant
       - test-crewai-integration
       - test-langgraph-integration
       - test-superagent-integration

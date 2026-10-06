@@ -1,0 +1,28 @@
+# This file exists to run the tests, nothing else. The extension is not
+# published to PyPI and is not built into a wheel — it is shipped by copying
+# hindsight_ext_acl_tenant/ into a derived image (see Dockerfile).
+[project]
+name = "hindsight-ext-acl-tenant"
+version = "0"
+requires-python = ">=3.11"
+dependencies = [
+    # The server provides the extension interfaces this is written against; the
+    # embedded-db extra gives the tests a real Postgres. Test-time only: at
+    # runtime the server is the host process that imports the extension.
+    "hindsight-api-slim[embedded-db]",
+    "pytest>=7.0.0",
+    "pytest-asyncio>=0.21.0",
+    "httpx>=0.27.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+hindsight-api-slim = { path = "../../hindsight-api-slim", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

@@ -104,6 +104,31 @@ def scoped_server(stub_server, tmp_path_factory: pytest.TempPathFactory) -> Iter
     server.stop()
 
 
+@pytest.fixture(scope="session")
+def acl_server(stub_server, tmp_path_factory: pytest.TempPathFactory) -> Iterator[object]:
+    """A server running the ``acl-tenant`` extension in all three of its slots.
+
+    Tenant, operation validator and HTTP extension are server-level, so this costs a process
+    of its own. Session-scoped and started lazily, like ``scoped_server``.
+    """
+    log_path: Path = tmp_path_factory.mktemp("acl-server") / "server.log"
+    extension_dir = Path(__file__).resolve().parents[2] / "hindsight-extensions" / "acl-tenant"
+    server = start_hindsight_server(
+        stub_url=stub_server.url,
+        log_path=log_path,
+        extra_env={
+            "PYTHONPATH": str(extension_dir),
+            "HINDSIGHT_API_TENANT_EXTENSION": "hindsight_ext_acl_tenant:AclTenantExtension",
+            "HINDSIGHT_API_OPERATION_VALIDATOR_EXTENSION": "hindsight_ext_acl_tenant:AclOperationValidator",
+            "HINDSIGHT_API_HTTP_EXTENSION": "hindsight_ext_acl_tenant:AclHttpExtension",
+            "HINDSIGHT_API_TENANT_ADMIN_KEY": "acl-bootstrap-key",
+            "HINDSIGHT_API_TENANT_CACHE_TTL_SECONDS": "0",
+        },
+    )
+    yield server
+    server.stop()
+
+
 @pytest.fixture
 async def typesafe_client(typesafe_server) -> AsyncIterator[Hindsight]:
     client = Hindsight(base_url=typesafe_server.url)

@@ -18,6 +18,7 @@ Hindsight that copies the extension in — see [Packaging](#packaging-an-extensi
 | --- | --- | --- |
 | [`supabase-tenant`](./supabase-tenant) | `TENANT` | Validates [Supabase](https://supabase.com) Auth JWTs and gives each user their own Postgres schema |
 | [`static-keys-tenant`](./static-keys-tenant) | `TENANT` | Authenticates static API keys from env vars and gives each user their own Postgres schema |
+| [`acl-tenant`](./acl-tenant) | `TENANT`, `OPERATION_VALIDATOR`, `HTTP` | Revocable multi-user API keys in the database, personal banks, per-user and per-team bank sharing, and an admin API |
 
 Extensions maintained outside this repository can be listed here too —
 [open a feature request](https://github.com/vectorize-io/hindsight/issues/new?template=feature_request.yml)
