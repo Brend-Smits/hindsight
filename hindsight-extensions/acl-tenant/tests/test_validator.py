@@ -157,3 +157,6 @@ async def test_mcp_tools_are_narrowed_by_role(validator: AclOperationValidator, 
     assert await validator.filter_mcp_tools("notes", _rc("bob"), tools) == {"recall", "get_document"}
     assert await validator.filter_mcp_tools("notes", _rc("carol"), tools) == {"recall", "retain", "get_document"}
     assert await validator.filter_mcp_tools("notes", _rc("alice"), tools) == tools
+    # No access to an existing bank: nothing to list. A bank not created yet keeps its tools so the first write can create it.
+    assert await validator.filter_mcp_tools("notes", _rc("bob2"), tools) == frozenset()
+    assert await validator.filter_mcp_tools("brand-new", _rc("bob2"), tools) == tools

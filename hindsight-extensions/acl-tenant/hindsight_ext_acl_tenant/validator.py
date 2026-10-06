@@ -105,6 +105,8 @@ class AclOperationValidator(OperationValidatorExtension):
         if request_context.internal:
             return tools
         role = await self.store.effective_role(request_context.tenant_id or "", bank_id)
+        if role is None:
+            return frozenset() if await self.store.bank_known(bank_id) else tools
         if role == Role.READ:
             return tools & READ_TOOLS
         if role == Role.WRITE:
